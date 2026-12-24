@@ -136,6 +136,13 @@ export function applyImport(
   ];
 }
 
+/** 検索用に表記ゆれをそろえる（全角英数→半角・半角カナ→全角・大文字→小文字） */
+const norm = (t: string) => t.normalize("NFKC").toLowerCase();
+
+/** 表面か裏面にキーワードを含むか。空白だけのキーワードは全件一致 */
+export const matchesQuery = (c: Pick<Card, "front" | "back">, query: string) =>
+  norm(c.front).includes(norm(query.trim())) || norm(c.back).includes(norm(query.trim()));
+
 export type QueueItem = { cardId: string; side: "表" | "裏" };
 
 /** 配列をシャッフルした新しい配列（Fisher–Yates） */

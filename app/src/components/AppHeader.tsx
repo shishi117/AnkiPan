@@ -18,7 +18,7 @@ export function AppHeader({ title, onBack, actions }: Props) {
       ) : (
         <span className="header__logo">
           <PanIcon name="toast" size={36} decorative />
-          AnkiPan
+          MemoryToast
         </span>
       )}
       {title && <h1 className="header__title">{title}</h1>}

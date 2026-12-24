@@ -23,6 +23,7 @@ export function DeckScreen({ deck, onSettingsChange, onCardsChange, onStart }: P
   const [notice, setNotice] = useState<string>();
   const [pending, setPending] = useState<{ plan: ImportPlan; skipped: number } | null>(null);
   const [starredOnly, setStarredOnly] = useState(false);
+  const [query, setQuery] = useState("");
 
   const finish = (plan: ImportPlan, skipped: number, choices: DuplicateChoice[]) => {
     onCardsChange((cards) => applyImport(cards, plan, choices, () => crypto.randomUUID()));
@@ -83,6 +84,8 @@ export function DeckScreen({ deck, onSettingsChange, onCardsChange, onStart }: P
         cards={deck.cards}
         starredOnly={starredOnly}
         onStarredOnlyChange={setStarredOnly}
+        query={query}
+        onQueryChange={setQuery}
         onToggleStar={(id) =>
           onCardsChange((cards) =>
             cards.map((c) => (c.id === id ? { ...c, starred: !c.starred } : c)),

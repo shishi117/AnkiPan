@@ -35,7 +35,7 @@ export function FolderPrompt({ mode, onPick, onPickOther, loading, error }: Prop
           {mode === "first" && (
             <p className="folder__tip">
               おすすめ：エクスプローラーのアドレス欄に <code>%TEMP%</code>{" "}
-              と入力して開き、「AnkiPan」フォルダを作って選択
+              と入力して開き、「MemoryToast」フォルダを作って選択
             </p>
           )}
         </>

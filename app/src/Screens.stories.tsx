@@ -44,6 +44,7 @@ export const DeckDetail: Story = {
   render: () => {
     const [s, setS] = useState<StudySettings>(defaultSettings);
     const [only, setOnly] = useState(false);
+    const [query, setQuery] = useState("");
     return (
       <>
         <AppHeader title={sampleDecks[0].name} onBack={() => {}} />
@@ -52,7 +53,13 @@ export const DeckDetail: Story = {
             <StudySettingsPanel value={s} onChange={setS} cards={sampleCards} />
             <CsvDropZone />
           </div>
-          <CardTable cards={sampleCards} starredOnly={only} onStarredOnlyChange={setOnly} />
+          <CardTable
+            cards={sampleCards}
+            starredOnly={only}
+            onStarredOnlyChange={setOnly}
+            query={query}
+            onQueryChange={setQuery}
+          />
         </main>
       </>
     );

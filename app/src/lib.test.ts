@@ -4,6 +4,7 @@ import {
   buildQueue,
   decodeCsv,
   defaultSettings,
+  matchesQuery,
   newCard,
   parseCsv,
   parseData,
@@ -128,6 +129,17 @@ describe("buildQueue", () => {
     const seen = new Set<string>();
     for (const r of [0, 0.3, 0.6, 0.99]) seen.add(ids({ pick: "weak", count: 3 }, () => r).join());
     expect([...seen].sort()).toEqual(["half,once,third", "half2,once,third"]);
+  });
+});
+
+describe("matchesQuery", () => {
+  const c = { front: "Apple", back: "リンゴ" };
+  it("表面・裏面を、大文字小文字・全角半角を区別せず探す", () => {
+    expect(matchesQuery(c, "app")).toBe(true);
+    expect(matchesQuery(c, "ＡＰＰ")).toBe(true);
+    expect(matchesQuery(c, "ﾘﾝｺﾞ")).toBe(true);
+    expect(matchesQuery(c, " ")).toBe(true);
+    expect(matchesQuery(c, "dog")).toBe(false);
   });
 });
 
