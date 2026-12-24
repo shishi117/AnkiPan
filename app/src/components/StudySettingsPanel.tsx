@@ -1,12 +1,13 @@
-import type { Direction, StudySettings } from "../types";
+import { candidates } from "../lib";
+import type { Card, Direction, PickMode, StudySettings } from "../types";
 import { Button } from "./Button";
 import { Segmented } from "./Segmented";
 
 type Props = {
   value: StudySettings;
   onChange: (v: StudySettings) => void;
-  totalCount: number;
-  starredCount: number;
+  /** 単語帳のカード（各条件に合う枚数を数えるのに使う） */
+  cards: Card[];
   onStart?: () => void;
   disabled?: boolean;
 };
@@ -17,18 +18,31 @@ const directions = [
   ["random", "ランダム"],
 ] as const;
 const seconds = [3, 5, 10, 15, 30];
+const counts = [
+  ["5", "5枚"],
+  ["10", "10枚"],
+  ["20", "20枚"],
+  ["all", "すべて"],
+] as const;
+const picks: [PickMode, string][] = [
+  ["random", "ランダム"],
+  ["weak", "正答率が低い順"],
+  ["unanswered", "未回答のみ"],
+  ["once", "1回だけ回答したもの"],
+];
+const pickNotes: Record<PickMode, string> = {
+  random: "条件に合うカードからランダムに選びます。",
+  weak: "正答率の低い順に選びます（100%・未回答は除く。同じ正答率はランダム）。",
+  unanswered: "まだ回答していないカードからランダムに選びます。",
+  once: "1回だけ回答したカードからランダムに選びます。",
+};
 
 /** モード選択と開始ボタン */
-export function StudySettingsPanel({
-  value,
-  onChange,
-  totalCount,
-  starredCount,
-  onStart,
-  disabled,
-}: Props) {
+export function StudySettingsPanel({ value, onChange, cards, onStart, disabled }: Props) {
   const set = (p: Partial<StudySettings>) => onChange({ ...value, ...p });
-  const count = value.starredOnly ? starredCount : totalCount;
+  const starredCount = cards.filter((c) => c.starred).length;
+  const available = candidates(cards, value).length;
+  const count = Math.min(available, value.count ?? available);
   return (
     <form
       className="settings"
@@ -56,7 +70,7 @@ export function StudySettingsPanel({
               ["on", "あり"],
             ]}
             value={value.timeLimit === null ? "off" : "on"}
-            onChange={(v) => set({ timeLimit: v === "on" ? 10 : null })}
+            onChange={(v) => set({ timeLimit: v === "on" ? 15 : null })}
           />
           {value.timeLimit !== null && (
             <label className="select">
@@ -80,7 +94,7 @@ export function StudySettingsPanel({
         <Segmented
           name="scope"
           options={[
-            ["all", `すべて（${totalCount}）`],
+            ["all", `すべて（${cards.length}）`],
             ["star", `⭐のみ（${starredCount}）`],
           ]}
           value={value.starredOnly ? "star" : "all"}
@@ -88,6 +102,34 @@ export function StudySettingsPanel({
         />
         {value.starredOnly && starredCount === 0 && (
           <p className="settings__note">⭐を付けたカードがまだありません。</p>
+        )}
+      </fieldset>
+      <fieldset disabled={disabled}>
+        <legend>枚数</legend>
+        <div className="settings__row">
+          <Segmented
+            name="count"
+            options={counts}
+            value={value.count === null ? "all" : String(value.count)}
+            onChange={(v) => set({ count: v === "all" ? null : Number(v) })}
+          />
+          <label className="select">
+            <span className="visually-hidden">枚数の絞り方</span>
+            <select value={value.pick} onChange={(e) => set({ pick: e.target.value as PickMode })}>
+              {picks.map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}（{candidates(cards, { ...value, pick: v }).length}）
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {available === 0 && cards.length > 0 ? (
+          <p className="settings__note">この条件に合うカードがありません。</p>
+        ) : (
+          <p className="settings__note" data-hint>
+            {pickNotes[value.pick]}
+          </p>
         )}
       </fieldset>
       <Button type="submit" size="lg" disabled={disabled || count === 0}>

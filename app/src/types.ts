@@ -16,16 +16,24 @@ export type Deck = {
   name: string;
   icon: DeckPanName;
   cards: Card[];
+  /** 学習設定（単語帳ごと） */
+  settings: StudySettings;
 };
 
 /** 出題方向: 表→裏 / 裏→表 / ランダム混在 */
 export type Direction = "front" | "back" | "random";
 
+/** 枚数の絞り方: ランダム / 正答率下位（100%・未回答を除く） / 未回答 / 1回だけ回答 */
+export type PickMode = "random" | "weak" | "unanswered" | "once";
+
 export type StudySettings = {
   direction: Direction;
-  /** 制限時間（秒）。null は制限なし */
+  /** 制限時間（秒）。null は制限なし。時間切れは「分からなかった」扱い */
   timeLimit: number | null;
   starredOnly: boolean;
+  /** 1回に出題する枚数。null はすべて */
+  count: number | null;
+  pick: PickMode;
 };
 
 /** 同じ表面の語句が既に登録済みだったときの比較行 */
@@ -48,5 +56,4 @@ export const accuracyOf = (c: Pick<Card, "correct" | "attempts">) =>
 export type AppData = {
   version: 1;
   decks: Deck[];
-  settings: StudySettings;
 };

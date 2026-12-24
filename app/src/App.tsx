@@ -8,7 +8,7 @@ import { Modal } from "./components/Modal";
 import { ResultSummary } from "./components/ResultSummary";
 import { StatusView } from "./components/StatusView";
 import { DeckScreen } from "./DeckScreen";
-import { emptyData, parseData } from "./lib";
+import { defaultSettings, emptyData, parseData } from "./lib";
 import { StudySession } from "./StudySession";
 import {
   type Folder,
@@ -194,8 +194,7 @@ export function App() {
       ) : screen.name === "detail" ? (
         <DeckScreen
           deck={deck}
-          settings={data.settings}
-          onSettingsChange={(settings) => update((v) => ({ ...v, settings }))}
+          onSettingsChange={(settings) => updateDeck(deck.id, (d) => ({ ...d, settings }))}
           onCardsChange={(fn) => updateCards(deck.id, fn)}
           onStart={() => setScreen({ name: "study", deckId: deck.id, round: Date.now() })}
         />
@@ -204,7 +203,6 @@ export function App() {
           <StudySession
             key={screen.round}
             deck={deck}
-            settings={data.settings}
             onToggleStar={(id) => updateCard(deck.id, id, (c) => ({ ...c, starred: !c.starred }))}
             onAnswer={(id, ok) =>
               updateCard(deck.id, id, (c) => ({
@@ -240,7 +238,10 @@ export function App() {
             if (form === "edit" && deck) updateDeck(deck.id, (d) => ({ ...d, name, icon }));
             else {
               const id = crypto.randomUUID();
-              update((v) => ({ ...v, decks: [...v.decks, { id, name, icon, cards: [] }] }));
+              update((v) => ({
+                ...v,
+                decks: [...v.decks, { id, name, icon, cards: [], settings: defaultSettings }],
+              }));
               setScreen({ name: "detail", deckId: id }); // 作ったらすぐ CSV を登録できる画面へ
             }
             setForm(undefined);

@@ -12,6 +12,7 @@ import { ResultSummary } from "./components/ResultSummary";
 import { StudyProgress } from "./components/StudyProgress";
 import { StudySettingsPanel } from "./components/StudySettingsPanel";
 import { TimerBar } from "./components/TimerBar";
+import { defaultSettings } from "./lib";
 import { sampleCards, sampleDecks } from "./sampleData";
 import type { StudySettings } from "./types";
 
@@ -41,18 +42,14 @@ export const Home: Story = {
 
 export const DeckDetail: Story = {
   render: () => {
-    const [s, setS] = useState<StudySettings>({
-      direction: "front",
-      timeLimit: null,
-      starredOnly: false,
-    });
+    const [s, setS] = useState<StudySettings>(defaultSettings);
     const [only, setOnly] = useState(false);
     return (
       <>
         <AppHeader title={sampleDecks[0].name} onBack={() => {}} />
         <main className="screen screen--detail">
           <div className="stack">
-            <StudySettingsPanel value={s} onChange={setS} totalCount={5} starredCount={2} />
+            <StudySettingsPanel value={s} onChange={setS} cards={sampleCards} />
             <CsvDropZone />
           </div>
           <CardTable cards={sampleCards} starredOnly={only} onStarredOnlyChange={setOnly} />

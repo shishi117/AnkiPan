@@ -1,6 +1,15 @@
 // CSV 読み込み・重複判定・出題順・保存データ検証（画面に依存しない処理）
 import { deckPans } from "./components/PanIcon";
-import type { AppData, Card, Deck, Duplicate, DuplicateChoice, StudySettings } from "./types";
+import {
+  type AppData,
+  accuracyOf,
+  type Card,
+  type Deck,
+  type Duplicate,
+  type DuplicateChoice,
+  type PickMode,
+  type StudySettings,
+} from "./types";
 
 export type Row = { front: string; back: string };
 
@@ -129,31 +138,50 @@ export function applyImport(
 
 export type QueueItem = { cardId: string; side: "表" | "裏" };
 
-/** 出題順を作る（シャッフル）。side は問題として見せる面 */
-export function buildQueue(cards: Card[], s: StudySettings, rand = Math.random): QueueItem[] {
-  const items: QueueItem[] = cards
-    .filter((c) => !s.starredOnly || c.starred)
-    .map((c) => ({
-      cardId: c.id,
-      side:
-        s.direction === "front" ? "表" : s.direction === "back" ? "裏" : rand() < 0.5 ? "表" : "裏",
-    }));
-  for (let i = items.length - 1; i > 0; i--) {
+/** 配列をシャッフルした新しい配列（Fisher–Yates） */
+function shuffle<T>(arr: T[], rand: () => number): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
+    [a[i], a[j]] = [a[j], a[i]];
   }
-  return items;
+  return a;
+}
+
+const inPick: Record<PickMode, (c: Card) => boolean> = {
+  random: () => true,
+  weak: (c) => c.attempts > 0 && c.correct < c.attempts,
+  unanswered: (c) => c.attempts === 0,
+  once: (c) => c.attempts === 1,
+};
+
+/** 絞り方の条件に合うカード（枚数で切る前） */
+export const candidates = (cards: Card[], s: Pick<StudySettings, "starredOnly" | "pick">) =>
+  cards.filter((c) => (!s.starredOnly || c.starred) && inPick[s.pick](c));
+
+/** 出題順を作る。条件に合うカードから枚数分を選び（足りなければある分だけ）、シャッフルする。side は問題として見せる面 */
+export function buildQueue(cards: Card[], s: StudySettings, rand = Math.random): QueueItem[] {
+  const pool = shuffle(candidates(cards, s), rand);
+  // 先にシャッフルしてから安定ソートするので、同じ正答率の中ではランダムになる
+  if (s.pick === "weak") pool.sort((a, b) => (accuracyOf(a) ?? 0) - (accuracyOf(b) ?? 0));
+  return shuffle(pool.slice(0, s.count ?? pool.length), rand).map((c) => ({
+    cardId: c.id,
+    side:
+      s.direction === "front" ? "表" : s.direction === "back" ? "裏" : rand() < 0.5 ? "表" : "裏",
+  }));
 }
 
 export const defaultSettings: StudySettings = {
   direction: "front",
-  timeLimit: null,
+  timeLimit: 15,
   starredOnly: false,
+  count: 10,
+  pick: "random",
 };
-export const emptyData = (): AppData => ({ version: 1, decks: [], settings: defaultSettings });
+export const emptyData = (): AppData => ({ version: 1, decks: [] });
 
 const isStr = (v: unknown) => typeof v === "string";
-const isNum = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= 0;
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 const isCard = (c: Card) =>
   isStr(c?.id) &&
   isStr(c.front) &&
@@ -168,19 +196,33 @@ const isDeck = (d: Deck) =>
   Array.isArray(d.cards) &&
   d.cards.every(isCard);
 
+/** 学習設定を読む。無い・不正な項目は初期値にする（設定が全体共通だった頃のファイルも初期値で補う） */
+function parseSettings(v: unknown): StudySettings {
+  const s = (v ?? {}) as Record<string, unknown>;
+  const d = defaultSettings;
+  return {
+    direction: ["front", "back", "random"].includes(s.direction as string)
+      ? (s.direction as StudySettings["direction"])
+      : d.direction,
+    timeLimit:
+      s.timeLimit === null
+        ? null
+        : isNum(s.timeLimit) && s.timeLimit > 0
+          ? s.timeLimit
+          : d.timeLimit,
+    starredOnly: s.starredOnly === true,
+    count: s.count === null ? null : isNum(s.count) && s.count > 0 ? s.count : d.count,
+    pick: Object.hasOwn(inPick, s.pick as string) ? (s.pick as PickMode) : d.pick,
+  };
+}
+
 /** 保存ファイルを読み込む。壊れていたら例外（上書きして消さないため、呼び出し側は保存しない） */
 export function parseData(text: string): AppData {
   const v = JSON.parse(text);
   if (v?.version !== 1 || !Array.isArray(v.decks) || !v.decks.every(isDeck))
     throw new Error("保存ファイル（ankipan.json）の形式が正しくありません。");
-  const s = v.settings ?? {};
   return {
     version: 1,
-    decks: v.decks,
-    settings: {
-      direction: ["front", "back", "random"].includes(s.direction) ? s.direction : "front",
-      timeLimit: isNum(s.timeLimit) && s.timeLimit > 0 ? s.timeLimit : null,
-      starredOnly: s.starredOnly === true,
-    },
+    decks: v.decks.map((d: Deck) => ({ ...d, settings: parseSettings(d.settings) })),
   };
 }

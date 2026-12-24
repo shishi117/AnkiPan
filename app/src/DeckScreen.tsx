@@ -11,14 +11,13 @@ const none: Duplicate[] = []; // 毎回新しい [] を渡すと、ダイアロ�
 
 type Props = {
   deck: Deck;
-  settings: StudySettings;
   onSettingsChange: (s: StudySettings) => void;
   onCardsChange: (fn: (cards: Card[]) => Card[]) => void;
   onStart: () => void;
 };
 
 /** 単語帳の詳細: CSV 登録・モード選択・開始・カード一覧 */
-export function DeckScreen({ deck, settings, onSettingsChange, onCardsChange, onStart }: Props) {
+export function DeckScreen({ deck, onSettingsChange, onCardsChange, onStart }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
@@ -64,15 +63,13 @@ export function DeckScreen({ deck, settings, onSettingsChange, onCardsChange, on
     }
   };
 
-  const starredCount = deck.cards.filter((c) => c.starred).length;
   return (
     <main className="screen screen--detail">
       <div className="stack">
         <StudySettingsPanel
-          value={settings}
+          value={deck.settings}
           onChange={onSettingsChange}
-          totalCount={deck.cards.length}
-          starredCount={starredCount}
+          cards={deck.cards}
           onStart={onStart}
         />
         <CsvDropZone onFile={onFile} loading={loading} error={error} />

@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import type { StudySettings } from "../types";
+import { defaultSettings } from "../lib";
+import { sampleCards } from "../sampleData";
 import { StudySettingsPanel } from "./StudySettingsPanel";
-
-const initial: StudySettings = { direction: "front", timeLimit: null, starredOnly: false };
 
 const meta = {
   component: StudySettingsPanel,
-  args: { value: initial, onChange: () => {}, totalCount: 40, starredCount: 6 },
+  args: { value: defaultSettings, onChange: () => {}, cards: sampleCards },
   render: (args) => {
     const [v, setV] = useState(args.value);
     return <StudySettingsPanel {...args} value={v} onChange={setV} />;
@@ -18,11 +17,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-export const WithTimer: Story = {
-  args: { value: { direction: "random", timeLimit: 5, starredOnly: false } },
+export const NoTimerAllCards: Story = {
+  args: { value: { ...defaultSettings, direction: "random", timeLimit: null, count: null } },
+};
+export const WeakFirst: Story = { args: { value: { ...defaultSettings, pick: "weak", count: 5 } } };
+export const PickEmpty: Story = {
+  args: { value: { ...defaultSettings, pick: "once" } },
 };
 export const StarredOnlyEmpty: Story = {
-  args: { value: { ...initial, starredOnly: true }, starredCount: 0 },
+  args: {
+    value: { ...defaultSettings, starredOnly: true },
+    cards: sampleCards.map((c) => ({ ...c, starred: false })),
+  },
 };
-export const NoCards: Story = { args: { totalCount: 0, starredCount: 0 } };
+export const NoCards: Story = { args: { cards: [] } };
 export const Disabled: Story = { args: { disabled: true } };

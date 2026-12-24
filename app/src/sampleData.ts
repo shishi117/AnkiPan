@@ -1,4 +1,5 @@
 // Storybook とプレビュー画面で使う見本データ
+import { defaultSettings as settings } from "./lib";
 import type { Card, Deck } from "./types";
 
 const card = (
@@ -26,8 +27,8 @@ export const sampleCards: Card[] = [
 ];
 
 export const sampleDecks: Deck[] = [
-  { id: "d1", name: "英単語 ターゲット1900", icon: "shokupan", cards: sampleCards },
-  { id: "d2", name: "日本史 年号", icon: "melonpan", cards: sampleCards.slice(0, 3) },
-  { id: "d3", name: "元素記号", icon: "croissant", cards: sampleCards.slice(0, 1) },
-  { id: "d4", name: "TOEIC 頻出熟語", icon: "kamepan", cards: [] },
+  { id: "d1", name: "英単語 ターゲット1900", icon: "shokupan", cards: sampleCards, settings },
+  { id: "d2", name: "日本史 年号", icon: "melonpan", cards: sampleCards.slice(0, 3), settings },
+  { id: "d3", name: "元素記号", icon: "croissant", cards: sampleCards.slice(0, 1), settings },
+  { id: "d4", name: "TOEIC 頻出熟語", icon: "kamepan", cards: [], settings },
 ];
