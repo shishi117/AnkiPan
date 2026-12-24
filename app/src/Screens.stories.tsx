@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { AnswerButtons } from "./components/AnswerButtons";
 import { AppHeader } from "./components/AppHeader";
+import { Button } from "./components/Button";
 import { CardTable } from "./components/CardTable";
 import { CsvDropZone } from "./components/CsvDropZone";
 import { DeckGrid } from "./components/DeckGrid";
@@ -28,12 +29,37 @@ export const FirstLaunch: Story = {
   ),
 };
 
+const homeActions = (
+  <>
+    <Button variant="ghost">書き出す</Button>
+    <Button variant="ghost">読み込む</Button>
+  </>
+);
+
 export const Home: Story = {
   render: () => (
     <>
-      <AppHeader />
+      <AppHeader actions={homeActions} />
       <main className="screen">
         <h1 className="screen__title">単語帳</h1>
+        <DeckGrid decks={sampleDecks} />
+      </main>
+    </>
+  ),
+};
+
+/** iPhone など、フォルダ保存に非対応のブラウザ（ブラウザ内に保存） */
+export const HomeBrowserStorage: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  render: () => (
+    <>
+      <AppHeader actions={homeActions} />
+      <main className="screen">
+        <h1 className="screen__title">単語帳</h1>
+        <p className="tip">
+          データはこのブラウザの中に保存しています。Safari
+          は長い間開かないとデータを消すことがあるため、共有ボタンから「ホーム画面に追加」して使い、ときどき「書き出す」で控えを取ってください。
+        </p>
         <DeckGrid decks={sampleDecks} />
       </main>
     </>

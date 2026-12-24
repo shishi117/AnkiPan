@@ -1,10 +1,23 @@
 # MemoryToast
-CSV から取り込んで使う、HTML 1ファイルの単語帳ツール（Windows / Edge・Chrome 向け）。
+CSV から取り込んで使う、HTML 1ファイルの単語帳ツール（Windows・Mac・iPhone 向け）。
 
 ## 使い方
-1. `app/dist/index.html` を Microsoft Edge か Google Chrome で開く
-2. 初回はデータの保存フォルダを選ぶ（おすすめ: `%TEMP%` に `MemoryToast` フォルダを作って選ぶ）
+### パソコン（Windows / Mac の Edge・Chrome）
+1. `app/dist/index.html`（または公開 URL）を Microsoft Edge か Google Chrome で開く
+2. 初回はデータの保存フォルダを選ぶ（おすすめ: 「ドキュメント」に `MemoryToast` フォルダを作って選ぶ）
 3. 単語帳を作り、CSV（1列目＝表面、2列目＝裏面）をドロップして学習
+
+### iPhone（Safari）・その他のブラウザ
+1. 公開 URL（GitHub Pages）を Safari で開き、共有ボタン →「ホーム画面に追加」
+2. データはブラウザの中に保存される（Safari は長期間開かないと消すことがあるため、ときどき「書き出す」で控えを取る）
+
+### 端末の間でデータを移す
+- 移す元で「書き出す」→ できたファイルを iCloud Drive などで渡す → 移す先で「読み込む」（移す先のデータは置き換わる）
+- パソコンの保存フォルダを iCloud Drive の中にしておくと、iPhone の「読み込む」でその `ankipan.json` を直接選べる
+
+### 公開（GitHub Pages）
+- `main` に push すると `.github/workflows/pages.yml` がビルドして公開する
+- 初回のみ: リポジトリの Settings → Pages → Source を「GitHub Actions」にする
 
 ## 開発
 ```
