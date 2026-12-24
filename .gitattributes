@@ -1,0 +1,5 @@
+# 改行コードは Git に自動判定させる
+* text=auto
+# シェルスクリプトは Windows でも LF 固定（CRLF だと実行できないため）
+*.sh text eol=lf
+.githooks/* text eol=lf

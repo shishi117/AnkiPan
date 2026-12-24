@@ -1,0 +1,4 @@
+#!/bin/sh
+# git push 前に品質チェック（scripts/test.sh）を実行し、失敗したら push を中止する。
+# 有効化（clone後に1回・全OS共通）: git config core.hooksPath .githooks
+exec sh "$(git rev-parse --show-toplevel)/scripts/test.sh"

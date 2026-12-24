@@ -1,0 +1,23 @@
+# push（全ブランチ）のたびに scripts/test.sh を実行する。pre-push の有効化漏れ・回避への保険。
+name: test
+on: push
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # 使っている言語のツールだけ準備する
+      - if: hashFiles('**/package.json') != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - if: hashFiles('**/requirements.txt') != ''
+        uses: actions/setup-python@v7
+        with:
+          python-version: 3.x
+      - if: hashFiles('**/pubspec.yaml') != ''
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: sh scripts/test.sh
