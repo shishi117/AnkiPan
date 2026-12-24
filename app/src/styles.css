@@ -62,6 +62,7 @@ select {
   border: 2px solid transparent;
   border-radius: 999px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     transform 0.12s,
@@ -113,7 +114,16 @@ select {
   color: #fff;
   box-shadow: 0 3px 0 #85301f;
 }
+/* ファイル選択ボタン（label の中に隠した input） */
+.file-button:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.file-button:not(:has(:disabled)):hover {
+  background: var(--crumb-2);
+}
 .btn:disabled,
+.file-button:has(:disabled),
 .btn[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
@@ -516,6 +526,7 @@ select {
 }
 .settings__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -523,6 +534,9 @@ select {
   margin: 6px 0 0;
   color: var(--bad);
   font-size: 0.85rem;
+}
+.settings__note[data-hint] {
+  color: var(--ink-soft);
 }
 .select select {
   padding: 6px 12px;
@@ -668,7 +682,13 @@ select {
 .answer {
   display: flex;
   gap: 16px;
+  align-items: center;
   justify-content: center;
+}
+.answer__timeout {
+  margin: 0;
+  color: var(--bad);
+  font-weight: 700;
 }
 
 /* ===== カード一覧 ===== */
@@ -690,11 +710,30 @@ select {
   margin: 0;
   font-size: 1.2rem;
 }
+.cards__search {
+  flex: 1 1 200px;
+  max-width: 320px;
+  padding: 8px 12px;
+}
+.cards__count {
+  margin: 0 0 6px;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+/* 一覧は枠の中だけでスクロールし、見出し行は上に固定する */
+.cards__scroll {
+  max-height: min(60vh, 560px);
+  overflow-y: auto;
+  border-radius: 8px;
+}
 .cards__table {
   width: 100%;
   border-collapse: collapse;
 }
 .cards__table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
   padding: 8px;
   border-bottom: 2px solid var(--line);
   color: var(--ink-soft);
@@ -827,8 +866,9 @@ select {
   top: 0;
   z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
   padding: 10px 24px;
   border-bottom: 1px solid var(--line);
   background: rgb(255 248 236 / 90%);
@@ -847,7 +887,36 @@ select {
   font-size: 1.1rem;
 }
 .header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
   margin-left: auto;
+}
+
+/* ===== スマホ幅（iPhone など） ===== */
+@media (max-width: 600px) {
+  .header {
+    padding: 8px 12px;
+  }
+  .header .btn--md {
+    padding: 6px 12px;
+  }
+  .screen {
+    padding: 16px;
+  }
+  .cards {
+    padding: 16px;
+  }
+  .cards__table td:nth-child(3) {
+    width: 88px;
+  }
+  .btn--lg {
+    min-width: 0;
+    padding: 14px 20px;
+  }
+  .answer .btn {
+    flex: 1;
+  }
 }
 .screen {
   max-width: 1100px;
@@ -885,6 +954,11 @@ select {
 }
 
 /* ===== お知らせ ===== */
+.tip {
+  margin: 0 0 16px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
 .notice {
   margin: 0;
   padding: 10px 14px;

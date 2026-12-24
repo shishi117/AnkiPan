@@ -8,3 +8,4 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const BeforeFlip: Story = { args: { disabled: true } };
 export const Saving: Story = { args: { saving: true } };
+export const TimedOut: Story = { args: { timedOut: true } };

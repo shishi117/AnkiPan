@@ -4,12 +4,14 @@ import {
   buildQueue,
   decodeCsv,
   defaultSettings,
+  matchesQuery,
   newCard,
   parseCsv,
   parseData,
   planImport,
   toRows,
 } from "./lib";
+import type { StudySettings } from "./types";
 
 describe("decodeCsv", () => {
   it("UTF-8 と Shift_JIS を読み分ける", () => {
@@ -74,21 +76,70 @@ describe("planImport / applyImport", () => {
 });
 
 describe("buildQueue", () => {
+  const all: StudySettings = { ...defaultSettings, count: null };
   const cards = ["a", "b", "c"].map((x, i) => ({
     ...newCard({ front: x, back: x }, x),
     starred: i === 1,
   }));
   it("全カードを1回ずつ出し、⭐のみ・出題方向に従う", () => {
-    const q = buildQueue(cards, defaultSettings);
+    const q = buildQueue(cards, all);
     expect(q.map((i) => i.cardId).sort()).toEqual(["a", "b", "c"]);
     expect(q.every((i) => i.side === "表")).toBe(true);
-    expect(buildQueue(cards, { ...defaultSettings, starredOnly: true, direction: "back" })).toEqual(
-      [{ cardId: "b", side: "裏" }],
-    );
-    const sides = buildQueue(cards, { ...defaultSettings, direction: "random" }, () => 0.9).map(
-      (i) => i.side,
-    );
+    expect(buildQueue(cards, { ...all, starredOnly: true, direction: "back" })).toEqual([
+      { cardId: "b", side: "裏" },
+    ]);
+    const sides = buildQueue(cards, { ...all, direction: "random" }, () => 0.9).map((i) => i.side);
     expect(sides).toEqual(["裏", "裏", "裏"]);
+  });
+
+  // id: 正答数/回答数
+  const stats: [string, number, number][] = [
+    ["new1", 0, 0],
+    ["new2", 0, 0],
+    ["perfect", 3, 3],
+    ["once", 0, 1],
+    ["half", 1, 2],
+    ["half2", 2, 4],
+    ["third", 1, 3],
+  ];
+  const deck = stats.map(([id, correct, attempts]) => ({
+    ...newCard({ front: id, back: id }, id),
+    correct,
+    attempts,
+  }));
+  const ids = (s: Partial<typeof all>, rand?: () => number) =>
+    buildQueue(deck, { ...all, ...s }, rand)
+      .map((i) => i.cardId)
+      .sort();
+
+  it("枚数で切り、足りなければある分だけ出す", () => {
+    expect(ids({ count: 3 })).toHaveLength(3);
+    expect(ids({ count: 10 })).toHaveLength(7);
+  });
+
+  it("絞り方の条件で選ぶ", () => {
+    expect(ids({ pick: "unanswered" })).toEqual(["new1", "new2"]);
+    expect(ids({ pick: "once" })).toEqual(["once"]);
+    // 100%・未回答を除き、正答率の低い順
+    expect(ids({ pick: "weak" })).toEqual(["half", "half2", "once", "third"]);
+    expect(ids({ pick: "weak", count: 2 })).toEqual(["once", "third"]);
+  });
+
+  it("正答率下位で同率のときはランダムに選ぶ", () => {
+    const seen = new Set<string>();
+    for (const r of [0, 0.3, 0.6, 0.99]) seen.add(ids({ pick: "weak", count: 3 }, () => r).join());
+    expect([...seen].sort()).toEqual(["half,once,third", "half2,once,third"]);
+  });
+});
+
+describe("matchesQuery", () => {
+  const c = { front: "Apple", back: "リンゴ" };
+  it("表面・裏面を、大文字小文字・全角半角を区別せず探す", () => {
+    expect(matchesQuery(c, "app")).toBe(true);
+    expect(matchesQuery(c, "ＡＰＰ")).toBe(true);
+    expect(matchesQuery(c, "ﾘﾝｺﾞ")).toBe(true);
+    expect(matchesQuery(c, " ")).toBe(true);
+    expect(matchesQuery(c, "dog")).toBe(false);
   });
 });
 
@@ -100,11 +151,18 @@ describe("parseData", () => {
       icon: "shokupan",
       cards: [newCard({ front: "a", back: "b" }, "c")],
     };
+    // 設定が全体共通だった頃のファイル（単語帳に settings が無い）は初期値で補う
     const ok = parseData(
-      JSON.stringify({ version: 1, decks: [deck], settings: { timeLimit: "x" } }),
+      JSON.stringify({ version: 1, decks: [deck], settings: { timeLimit: null } }),
     );
     expect(ok.decks).toHaveLength(1);
-    expect(ok.settings).toEqual(defaultSettings);
+    expect(ok.decks[0].settings).toEqual(defaultSettings);
+    const custom = { ...defaultSettings, timeLimit: null, count: null, pick: "weak" };
+    const kept = parseData(JSON.stringify({ version: 1, decks: [{ ...deck, settings: custom }] }));
+    expect(kept.decks[0].settings).toEqual(custom);
+    const bad = { timeLimit: "x", count: -1, pick: "toString", direction: "up" };
+    const fixed = parseData(JSON.stringify({ version: 1, decks: [{ ...deck, settings: bad }] }));
+    expect(fixed.decks[0].settings).toEqual(defaultSettings);
     expect(() => parseData("{")).toThrow();
     expect(() =>
       parseData(JSON.stringify({ version: 1, decks: [{ ...deck, icon: "pizza" }] })),

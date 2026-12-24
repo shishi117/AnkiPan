@@ -5,27 +5,27 @@ import { StatusView } from "./components/StatusView";
 import { StudyProgress } from "./components/StudyProgress";
 import { TimerBar } from "./components/TimerBar";
 import { buildQueue } from "./lib";
-import type { Deck, StudySettings } from "./types";
+import type { Deck } from "./types";
 
 type Props = {
   deck: Deck;
-  settings: StudySettings;
   onToggleStar: (cardId: string) => void;
   onAnswer: (cardId: string, known: boolean) => void;
   onFinish: (known: number, total: number) => void;
 };
 
 /** 1回分の学習。開始時に出題順を決め、1枚ずつ めくる → 自己採点 を繰り返す */
-export function StudySession({ deck, settings, onToggleStar, onAnswer, onFinish }: Props) {
-  const [queue] = useState(() => buildQueue(deck.cards, settings));
+export function StudySession({ deck, onToggleStar, onAnswer, onFinish }: Props) {
+  const [queue] = useState(() => buildQueue(deck.cards, deck.settings));
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [known, setKnown] = useState(0);
-  const limit = settings.timeLimit;
+  const limit = deck.settings.timeLimit;
   const [remaining, setRemaining] = useState(limit ?? 0);
   const box = useRef<HTMLDivElement>(null);
 
-  // 制限時間: 時間切れで自動的にめくる
+  // 制限時間: 時間切れで自動的にめくり、「分からなかった」扱いにする（記録は「次へ」を押したとき）
   useEffect(() => {
     if (!limit || flipped) return;
     const end = Date.now() + limit * 1000;
@@ -33,7 +33,10 @@ export function StudySession({ deck, settings, onToggleStar, onAnswer, onFinish 
     const t = setInterval(() => {
       const r = (end - Date.now()) / 1000;
       setRemaining(r);
-      if (r <= 0) setFlipped(true);
+      if (r <= 0) {
+        setTimedOut(true);
+        setFlipped(true);
+      }
     }, 100);
     return () => clearInterval(t);
   }, [index, flipped, limit]);
@@ -53,6 +56,7 @@ export function StudySession({ deck, settings, onToggleStar, onAnswer, onFinish 
     if (index + 1 >= queue.length) return onFinish(k, queue.length);
     setKnown(k);
     setFlipped(false);
+    setTimedOut(false);
     setIndex(index + 1);
   };
 
@@ -71,7 +75,7 @@ export function StudySession({ deck, settings, onToggleStar, onAnswer, onFinish 
         starred={card.starred}
         onToggleStar={() => onToggleStar(card.id)}
       />
-      <AnswerButtons disabled={!flipped} onAnswer={answer} />
+      <AnswerButtons disabled={!flipped} timedOut={timedOut} onAnswer={answer} />
     </div>
   );
 }

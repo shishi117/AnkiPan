@@ -8,11 +8,12 @@ import { Modal } from "./components/Modal";
 import { ResultSummary } from "./components/ResultSummary";
 import { StatusView } from "./components/StatusView";
 import { DeckScreen } from "./DeckScreen";
-import { emptyData, parseData } from "./lib";
+import { defaultSettings, emptyData, parseData } from "./lib";
 import { StudySession } from "./StudySession";
 import {
   type Folder,
   hasPermission,
+  persistBrowserData,
   pickFolder,
   readData,
   requestPermission,
@@ -22,7 +23,7 @@ import {
 } from "./storage";
 import type { AppData, Card, Deck } from "./types";
 
-type Boot = "checking" | "first" | "reconnect" | "unsupported" | "ready";
+type Boot = "checking" | "first" | "reconnect" | "ready";
 type Screen =
   | { name: "home" }
   | { name: "detail"; deckId: string }
@@ -61,7 +62,13 @@ export function App() {
 
   useEffect(() => {
     (async () => {
-      if (!supported()) return setBoot("unsupported");
+      if (!supported()) {
+        // iPhone・Safari などフォルダ保存に非対応のブラウザは、ブラウザ内に保存する
+        setDir("browser");
+        setBoot("ready");
+        persistBrowserData();
+        return load("browser");
+      }
       const d = await savedFolder().catch(() => undefined);
       if (!d) return setBoot("first");
       setDir(d);
@@ -101,7 +108,42 @@ export function App() {
     }
   };
   const reconnect = () =>
-    connect(async () => (dir && (await requestPermission(dir)) ? dir : undefined));
+    connect(async () =>
+      dir && dir !== "browser" && (await requestPermission(dir)) ? dir : undefined,
+    );
+
+  /** 今のデータをファイルに書き出す（別の端末へ移す・控えを取るため） */
+  const exportData = () => {
+    if (!data) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }),
+    );
+    a.download = `memorytoast-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000); // iOS はクリック直後に解放するとダウンロードが失敗することがある
+  };
+
+  /** 書き出したファイルを読み込み、今のデータと置き換える。読めないファイルなら何も変えない */
+  const importData = async (file: File) => {
+    setFolderError(undefined);
+    try {
+      const v = parseData(await file.text());
+      const cards = v.decks.reduce((n, d) => n + d.cards.length, 0);
+      if (
+        confirm(
+          `「${file.name}」（単語帳 ${v.decks.length} 冊・カード ${cards} 枚）を読み込みます。\n今のデータは置き換わります。よろしいですか？`,
+        )
+      ) {
+        setData(v);
+        setScreen({ name: "home" });
+      }
+    } catch (e) {
+      setFolderError(
+        `読み込めませんでした：${e instanceof SyntaxError ? "ファイルの形式が正しくありません。" : messageOf(e)}`,
+      );
+    }
+  };
 
   if (boot === "checking")
     return (
@@ -162,9 +204,30 @@ export function App() {
       ) : (
         <AppHeader
           actions={
-            <Button variant="ghost" onClick={() => connect(pickFolder)} loading={folderBusy}>
-              保存フォルダを変更
-            </Button>
+            <>
+              <Button variant="ghost" onClick={exportData} disabled={!data}>
+                書き出す
+              </Button>
+              <label className="btn btn--ghost btn--md file-button">
+                読み込む
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  className="visually-hidden"
+                  disabled={!data}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = ""; // 同じファイルを続けて選んでも反応するように
+                    if (f) importData(f);
+                  }}
+                />
+              </label>
+              {dir !== "browser" && (
+                <Button variant="ghost" onClick={() => connect(pickFolder)} loading={folderBusy}>
+                  保存フォルダを変更
+                </Button>
+              )}
+            </>
           }
         />
       )}
@@ -182,6 +245,12 @@ export function App() {
       {screen.name === "home" || !deck || !data ? (
         <main className="screen">
           <h1 className="screen__title">単語帳</h1>
+          {dir === "browser" && (
+            <p className="tip">
+              データはこのブラウザの中に保存しています。Safari
+              は長い間開かないとデータを消すことがあるため、共有ボタンから「ホーム画面に追加」して使い、ときどき「書き出す」で控えを取ってください。
+            </p>
+          )}
           <DeckGrid
             decks={data?.decks ?? []}
             status={loadError ? "error" : data ? "ready" : "loading"}
@@ -194,8 +263,7 @@ export function App() {
       ) : screen.name === "detail" ? (
         <DeckScreen
           deck={deck}
-          settings={data.settings}
-          onSettingsChange={(settings) => update((v) => ({ ...v, settings }))}
+          onSettingsChange={(settings) => updateDeck(deck.id, (d) => ({ ...d, settings }))}
           onCardsChange={(fn) => updateCards(deck.id, fn)}
           onStart={() => setScreen({ name: "study", deckId: deck.id, round: Date.now() })}
         />
@@ -204,7 +272,6 @@ export function App() {
           <StudySession
             key={screen.round}
             deck={deck}
-            settings={data.settings}
             onToggleStar={(id) => updateCard(deck.id, id, (c) => ({ ...c, starred: !c.starred }))}
             onAnswer={(id, ok) =>
               updateCard(deck.id, id, (c) => ({
@@ -240,7 +307,10 @@ export function App() {
             if (form === "edit" && deck) updateDeck(deck.id, (d) => ({ ...d, name, icon }));
             else {
               const id = crypto.randomUUID();
-              update((v) => ({ ...v, decks: [...v.decks, { id, name, icon, cards: [] }] }));
+              update((v) => ({
+                ...v,
+                decks: [...v.decks, { id, name, icon, cards: [], settings: defaultSettings }],
+              }));
               setScreen({ name: "detail", deckId: id }); // 作ったらすぐ CSV を登録できる画面へ
             }
             setForm(undefined);

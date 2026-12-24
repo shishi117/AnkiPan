@@ -14,4 +14,3 @@ export const ErrorState: Story = {
   name: "Error",
   args: { error: "フォルダへのアクセスが許可されませんでした。" },
 };
-export const Unsupported: Story = { args: { mode: "unsupported" } };

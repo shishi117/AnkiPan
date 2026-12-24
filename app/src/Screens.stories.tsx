@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { AnswerButtons } from "./components/AnswerButtons";
 import { AppHeader } from "./components/AppHeader";
+import { Button } from "./components/Button";
 import { CardTable } from "./components/CardTable";
 import { CsvDropZone } from "./components/CsvDropZone";
 import { DeckGrid } from "./components/DeckGrid";
@@ -12,6 +13,7 @@ import { ResultSummary } from "./components/ResultSummary";
 import { StudyProgress } from "./components/StudyProgress";
 import { StudySettingsPanel } from "./components/StudySettingsPanel";
 import { TimerBar } from "./components/TimerBar";
+import { defaultSettings } from "./lib";
 import { sampleCards, sampleDecks } from "./sampleData";
 import type { StudySettings } from "./types";
 
@@ -27,10 +29,17 @@ export const FirstLaunch: Story = {
   ),
 };
 
+const homeActions = (
+  <>
+    <Button variant="ghost">書き出す</Button>
+    <Button variant="ghost">読み込む</Button>
+  </>
+);
+
 export const Home: Story = {
   render: () => (
     <>
-      <AppHeader />
+      <AppHeader actions={homeActions} />
       <main className="screen">
         <h1 className="screen__title">単語帳</h1>
         <DeckGrid decks={sampleDecks} />
@@ -39,23 +48,44 @@ export const Home: Story = {
   ),
 };
 
+/** iPhone など、フォルダ保存に非対応のブラウザ（ブラウザ内に保存） */
+export const HomeBrowserStorage: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  render: () => (
+    <>
+      <AppHeader actions={homeActions} />
+      <main className="screen">
+        <h1 className="screen__title">単語帳</h1>
+        <p className="tip">
+          データはこのブラウザの中に保存しています。Safari
+          は長い間開かないとデータを消すことがあるため、共有ボタンから「ホーム画面に追加」して使い、ときどき「書き出す」で控えを取ってください。
+        </p>
+        <DeckGrid decks={sampleDecks} />
+      </main>
+    </>
+  ),
+};
+
 export const DeckDetail: Story = {
   render: () => {
-    const [s, setS] = useState<StudySettings>({
-      direction: "front",
-      timeLimit: null,
-      starredOnly: false,
-    });
+    const [s, setS] = useState<StudySettings>(defaultSettings);
     const [only, setOnly] = useState(false);
+    const [query, setQuery] = useState("");
     return (
       <>
         <AppHeader title={sampleDecks[0].name} onBack={() => {}} />
         <main className="screen screen--detail">
           <div className="stack">
-            <StudySettingsPanel value={s} onChange={setS} totalCount={5} starredCount={2} />
+            <StudySettingsPanel value={s} onChange={setS} cards={sampleCards} />
             <CsvDropZone />
           </div>
-          <CardTable cards={sampleCards} starredOnly={only} onStarredOnlyChange={setOnly} />
+          <CardTable
+            cards={sampleCards}
+            starredOnly={only}
+            onStarredOnlyChange={setOnly}
+            query={query}
+            onQueryChange={setQuery}
+          />
         </main>
       </>
     );
