@@ -1,0 +1,58 @@
+# UI 部品一覧
+
+部品は `app/src/components/`、カタログは隣の `*.stories.tsx`。画面イメージは `app/src/Screens.stories.tsx`。
+
+- 確認: `cd app && npm run storybook`（http://localhost:6006）
+- 単体HTML: `cd app && npm run build` → `app/dist/index.html`
+
+## 配色（`app/src/styles.css` の `:root`）
+| 名前 | 色 | 用途 |
+| ---- | ---- | ---- |
+| crumb | #fff8ec | 背景（パンの生地） |
+| crust | #8a5a2b | 主ボタン・強調（パンの耳） |
+| golden | #d99a4e | 焼き色・枠 |
+| butter | #f2b630 | ⭐ |
+| good | #3f7d3a | 分かった |
+| bad | #b8432f | 分からなかった・エラー |
+
+正答率は「焼き加減」で表す: 50%未満＝生焼け / 80%未満＝きつね色 / 80%以上＝こんがり。
+
+## 画面と部品
+| 画面 | 部品 |
+| ---- | ---- |
+| 初回起動 | FolderPrompt（初回 / 再接続 / 非対応ブラウザ） |
+| 単語帳一覧 | AppHeader, DeckGrid, DeckCard, DeckForm（名前とパンのアイコン） |
+| 単語帳の詳細 | StudySettingsPanel, CsvDropZone, DuplicateDialog, CardTable |
+| 学習 | StudyProgress, TimerBar, FlashCard, StarToggle, AnswerButtons |
+| 結果 | ResultSummary |
+| 共通 | Button, Segmented（切り替えスイッチ）, AccuracyMeter, StatusView（読み込み中・エラー・データなし）, PanIcon |
+
+## 操作
+- カード: クリック / Enter / Space でめくる。⭐はカードとは別のボタン
+- 切り替えスイッチ: 中身はラジオボタンなので矢印キーで選べる
+- 重複確認: モーダル（他の操作を止めて表示する窓）。Esc で読み込みをやめる
+
+## 画面遷移と処理（`app/src/App.tsx`）
+1. 起動: 覚えている保存フォルダがあり、許可済みなら読み込む。無ければ FolderPrompt
+2. 単語帳一覧 → 単語帳を選ぶ / 新しく作る（作るとそのまま詳細画面へ）
+3. 詳細（`DeckScreen.tsx`）: CSV 登録 → 重複があれば DuplicateDialog → カード一覧に反映
+4. 学習（`StudySession.tsx`）: 開始時に出題順をシャッフル → めくる → 分かった / 分からなかった
+5. 結果 → もう一度（並び直して再出題） / 単語帳に戻る
+
+## 保存（`app/src/storage.ts`）
+- 保存フォルダに `ankipan.json` を1つ置く（単語帳・カード・正答率・前回のモード設定）。
+- 変更のたびに書き込む。書き込みは一時ファイル経由なので、途中で失敗しても元のファイルは壊れない。
+- ファイルが壊れていて読めないときは、上書きしないよう保存を止めてエラーを表示する。
+- 「保存フォルダを変更」で `ankipan.json` の無いフォルダを選ぶと、今のデータをそこへ移す。ある場合はそれを読み込む。
+
+## CSV 取り込みのルール（`app/src/lib.ts`）
+- 文字コード: UTF-8 として読めなければ Shift_JIS。
+- 1行目が「表面,裏面」「front,back」などの見出しなら読み飛ばす。
+- 表面・裏面のどちらかが空の行は読み飛ばし、件数を表示する。
+- 表面も裏面も同じカードが既にあれば、確認せずに読み飛ばす。
+- 表面が同じで裏面が違うときだけ確認する。「新しい方にする」は⭐と正答率を引き継ぎ、裏面だけ差し替える。
+- 5MB を超えるファイルは読み込まない。
+
+## 正答率
+- カードごとに「分かった回数 / 回答回数」。単語帳の正答率は全カードの合計から出す。
+- 制限時間ありのときは、時間切れでカードが自動でめくれる（採点はユーザーが押す）。

@@ -19,6 +19,6 @@ run_py() { (cd "$1" && ci pip install -q -r requirements.txt && ruff check . && 
 run_flutter() { (cd "$1" && dart format --output=none --set-exit-if-changed . && flutter analyze && { [ ! -d test ] || flutter test; }); }
 
 # ===== 実行対象（使う行のコメントを外す。言語混在なら複数行）=====
-# run_ts .
+run_ts app
 # run_py backend
 # run_flutter app
