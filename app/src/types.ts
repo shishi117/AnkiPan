@@ -30,6 +30,8 @@ export type StudySettings = {
 
 /** 同じ表面の語句が既に登録済みだったときの比較行 */
 export type Duplicate = {
+  /** 比較対象の登録済みカード */
+  existingId: string;
   front: string;
   existingBack: string;
   incomingBack: string;
@@ -41,3 +43,10 @@ export type DuplicateChoice = "existing" | "incoming" | "both";
 /** 正答率（0〜1）。未回答なら null */
 export const accuracyOf = (c: Pick<Card, "correct" | "attempts">) =>
   c.attempts ? c.correct / c.attempts : null;
+
+/** 保存ファイル（ankipan.json）の中身 */
+export type AppData = {
+  version: 1;
+  decks: Deck[];
+  settings: StudySettings;
+};

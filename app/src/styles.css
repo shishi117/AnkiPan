@@ -623,7 +623,7 @@ select {
   display: block;
   height: 100%;
   background: var(--golden);
-  transition: width 1s linear;
+  transition: width 0.25s linear;
 }
 .timer[data-low] .timer__fill {
   background: var(--bad);
@@ -882,4 +882,25 @@ select {
   flex-direction: column;
   align-items: center;
   gap: 20px;
+}
+
+/* ===== お知らせ ===== */
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #e7f1e4;
+  color: var(--good);
+  font-weight: 700;
+}
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 24px;
+  background: #f8e1dc;
+  color: var(--bad);
+  font-weight: 700;
 }

@@ -1,7 +1,12 @@
 # AnkiPan
 CSV から取り込んで使う、HTML 1ファイルの単語帳ツール（Windows / Edge・Chrome 向け）。
 
-## 使い方（開発）
+## 使い方
+1. `app/dist/index.html` を Microsoft Edge か Google Chrome で開く
+2. 初回はデータの保存フォルダを選ぶ（おすすめ: `%TEMP%` に `AnkiPan` フォルダを作って選ぶ）
+3. 単語帳を作り、CSV（1列目＝表面、2列目＝裏面）をドロップして学習
+
+## 開発
 ```
 cd app
 npm install

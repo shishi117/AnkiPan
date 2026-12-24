@@ -5,12 +5,14 @@ type Props = {
   /** first: 初回 / reconnect: 再起動後に許可し直す / unsupported: ブラウザ非対応 */
   mode: "first" | "reconnect" | "unsupported";
   onPick?: () => void;
+  /** 再接続時に、前回とは別のフォルダを選ぶ */
+  onPickOther?: () => void;
   loading?: boolean;
   error?: string;
 };
 
 /** データ保存フォルダの選択（File System Access API は起動のたびに許可が必要な場合がある） */
-export function FolderPrompt({ mode, onPick, loading, error }: Props) {
+export function FolderPrompt({ mode, onPick, onPickOther, loading, error }: Props) {
   return (
     <section className="folder" aria-labelledby="folder-title">
       <PanIcon name="panya" size={140} decorative />
@@ -41,6 +43,11 @@ export function FolderPrompt({ mode, onPick, loading, error }: Props) {
       <Button size="lg" onClick={onPick} loading={loading} disabled={mode === "unsupported"}>
         {mode === "reconnect" ? "アクセスを許可" : "フォルダを選ぶ"}
       </Button>
+      {mode === "reconnect" && (
+        <Button variant="ghost" onClick={onPickOther} disabled={loading}>
+          別のフォルダを選ぶ
+        </Button>
+      )}
       {error && (
         <p className="field__error" role="alert">
           {error}
