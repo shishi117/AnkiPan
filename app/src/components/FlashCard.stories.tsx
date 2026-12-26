@@ -40,4 +40,13 @@ export const LongText: Story = {
     answer: "珪性肺塵症（非常に細かい火山灰を吸い込むことで起こる肺の病気）",
   },
 };
+/** 枠に入りきらない裏面。文字の部分を左右にスワイプ（‹ › / ← →）してページ送り */
+export const Paged: Story = {
+  args: {
+    question: "Amazon EMR",
+    answer:
+      "Hadoop・Spark等のビッグデータフレームワークを実行するマネージドクラスタープラットフォーム【由来】Elastic MapReduce。Map（分けて処理）→Reduce（まとめる）の分散処理を伸縮自在に",
+    flipped: true,
+  },
+};
 export const Disabled: Story = { args: { disabled: true } };

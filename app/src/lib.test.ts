@@ -6,6 +6,7 @@ import {
   defaultSettings,
   matchesQuery,
   newCard,
+  pageCount,
   parseCsv,
   parseData,
   planImport,
@@ -167,5 +168,15 @@ describe("parseData", () => {
     expect(() =>
       parseData(JSON.stringify({ version: 1, decks: [{ ...deck, icon: "pizza" }] })),
     ).toThrow();
+  });
+});
+
+describe("pageCount", () => {
+  it("あふれた幅からページ数を数える（端数の誤差は吸収）", () => {
+    expect(pageCount(300, 300, 24)).toBe(1);
+    expect(pageCount(624, 300, 24)).toBe(2);
+    expect(pageCount(948.4, 300, 24)).toBe(3);
+    expect(pageCount(0, 300, 24)).toBe(1);
+    expect(pageCount(500, 0, 24)).toBe(1); // 非表示などで幅が測れないとき
   });
 });

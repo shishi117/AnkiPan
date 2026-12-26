@@ -576,7 +576,7 @@ select {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end; /* 文字は .flash__pager で配置し、下に案内を並べる */
   gap: 8px;
   padding: 48px 32px 32px;
   border: 14px solid var(--golden);
@@ -601,9 +601,72 @@ select {
   font-weight: 700;
 }
 .flash__text {
-  font-size: clamp(1.4rem, 4vw, 2.2rem);
+  font-size: clamp(1.05rem, 3.6vw, 1.6rem);
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+/* 文字の表示枠。「表/裏」ラベル（top: 18%）の下から下部の案内の上までを使い、
+   入りきらない分は段組みで右へあふれさせ、横にずらしてページ送りする */
+.flash__pager {
+  position: absolute;
+  top: calc(18% + 1.9rem);
+  right: 32px;
+  bottom: 5.9rem;
+  left: 32px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.flash__track {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+  column-width: 100vw; /* 枠の幅いっぱいで1段＝1ページ（枠より広い値で必ず1段になる） */
+  column-gap: 24px; /* FlashCard.tsx の GAP と揃える */
+  column-fill: auto;
+  line-height: 1.45; /* data-paged の有無で変えない（変えるとページ数の判定が行き来する） */
+  transition: transform 0.3s ease;
+}
+/* 複数ページのときは高さを固定する（max-height だけだと各ページの行数が均等割りになる） */
+.flash__track[data-paged] {
+  height: 100%;
+}
+/* 見えていない面はクリックを受けない（重なった裏側の面に吸われないように） */
+.flash__card:not([data-flipped]) .flash__face--back,
+.flash__card[data-flipped] .flash__face--front {
+  pointer-events: none;
+}
+.flash__nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.flash__arrow {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(138 90 43 / 15%);
+  color: var(--crust-dark);
+  font-weight: 700;
+}
+.flash__arrow[data-off] {
+  opacity: 0.3;
+}
+.flash__dots {
+  display: flex;
+  gap: 6px;
+}
+.flash__dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(138 90 43 / 25%);
+}
+.flash__dots i[data-on] {
+  background: var(--crust-dark);
 }
 .flash__hint,
 .flash__sub {

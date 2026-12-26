@@ -233,3 +233,10 @@ export function parseData(text: string): AppData {
     decks: v.decks.map((d: Deck) => ({ ...d, settings: parseSettings(d.settings) })),
   };
 }
+
+/**
+ * 段組みで横にあふれた文字が何ページ分あるか。
+ * 全体の幅 = ページ幅×n + 間隔×(n-1) なので逆算する。小数点以下の誤差は四捨五入で吸収
+ */
+export const pageCount = (scrollWidth: number, width: number, gap: number) =>
+  width > 0 ? Math.max(1, Math.round((scrollWidth + gap) / (width + gap))) : 1;
