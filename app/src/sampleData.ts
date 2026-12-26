@@ -9,6 +9,7 @@ const card = (
   correct = 0,
   attempts = 0,
   starred = false,
+  tags: string[] = [],
 ): Card => ({
   id: String(id),
   front,
@@ -16,13 +17,14 @@ const card = (
   correct,
   attempts,
   starred,
+  tags,
 });
 
 export const sampleCards: Card[] = [
-  card(1, "apple", "りんご", 9, 10, false),
-  card(2, "ephemeral", "はかない・つかの間の", 2, 6, true),
-  card(3, "ubiquitous", "どこにでもある", 4, 8, true),
-  card(4, "serendipity", "思いがけない幸運な発見", 1, 5, false),
+  card(1, "apple", "りんご", 9, 10, false, ["名詞", "基本"]),
+  card(2, "ephemeral", "はかない・つかの間の", 2, 6, true, ["形容詞", "頻出"]),
+  card(3, "ubiquitous", "どこにでもある", 4, 8, true, ["形容詞", "頻出"]),
+  card(4, "serendipity", "思いがけない幸運な発見", 1, 5, false, ["名詞"]),
   card(5, "meticulous", "細心の注意を払った", 0, 0, false),
 ];
 

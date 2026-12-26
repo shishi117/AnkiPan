@@ -38,7 +38,11 @@ export function CsvDropZone({ onFile, loading, error, disabled }: Props) {
       <p className="drop__title">
         {loading ? "読み込み中…" : over ? "ここで離してください" : "CSVファイルをドロップ"}
       </p>
-      <p className="drop__hint">1列目＝表面、2列目＝裏面（UTF-8 / Shift_JIS 対応）</p>
+      <p className="drop__hint">
+        1列目＝表面、2列目＝裏面、3列目＝タグ（省略可・複数は「;」区切り）
+        <br />
+        UTF-8 / Shift_JIS 対応
+      </p>
       <input
         id={id}
         type="file"

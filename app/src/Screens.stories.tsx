@@ -31,6 +31,7 @@ export const FirstLaunch: Story = {
 
 const homeActions = (
   <>
+    <Button variant="ghost">AI用プロンプト</Button>
     <Button variant="ghost">書き出す</Button>
     <Button variant="ghost">読み込む</Button>
   </>
@@ -73,7 +74,18 @@ export const DeckDetail: Story = {
     const [query, setQuery] = useState("");
     return (
       <>
-        <AppHeader title={sampleDecks[0].name} onBack={() => {}} />
+        <AppHeader
+          title={sampleDecks[0].name}
+          onBack={() => {}}
+          actions={
+            <>
+              <Button variant="ghost">AI用プロンプト</Button>
+              <Button variant="ghost">CSVで書き出す</Button>
+              <Button variant="ghost">名前・アイコン</Button>
+              <Button variant="ghost">削除</Button>
+            </>
+          }
+        />
         <main className="screen screen--detail">
           <div className="stack">
             <StudySettingsPanel value={s} onChange={setS} cards={sampleCards} />

@@ -5,10 +5,11 @@ import { DeckForm } from "./components/DeckForm";
 import { DeckGrid } from "./components/DeckGrid";
 import { FolderPrompt } from "./components/FolderPrompt";
 import { Modal } from "./components/Modal";
+import { PromptDialog } from "./components/PromptDialog";
 import { ResultSummary } from "./components/ResultSummary";
 import { StatusView } from "./components/StatusView";
 import { DeckScreen } from "./DeckScreen";
-import { defaultSettings, emptyData, parseData } from "./lib";
+import { defaultSettings, emptyData, parseData, tagsOf, toCsv } from "./lib";
 import { StudySession } from "./StudySession";
 import {
   type Folder,
@@ -33,6 +34,15 @@ type Screen =
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const cancelled = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
 
+/** 文字列をファイルとしてダウンロードさせる */
+function download(name: string, text: string, type: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000); // iOS はクリック直後に解放するとダウンロードが失敗することがある
+}
+
 export function App() {
   const [boot, setBoot] = useState<Boot>("checking");
   const [dir, setDir] = useState<Folder>();
@@ -43,6 +53,7 @@ export function App() {
   const [saveError, setSaveError] = useState<string>();
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const [form, setForm] = useState<"new" | "edit">();
+  const [promptOpen, setPromptOpen] = useState(false);
   const loaded = useRef<AppData>(undefined);
   const writing = useRef(Promise.resolve());
 
@@ -113,16 +124,13 @@ export function App() {
     );
 
   /** 今のデータをファイルに書き出す（別の端末へ移す・控えを取るため） */
-  const exportData = () => {
-    if (!data) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }),
+  const exportData = () =>
+    data &&
+    download(
+      `memorytoast-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify(data, null, 1),
+      "application/json",
     );
-    a.download = `memorytoast-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000); // iOS はクリック直後に解放するとダウンロードが失敗することがある
-  };
 
   /** 書き出したファイルを読み込み、今のデータと置き換える。読めないファイルなら何も変えない */
   const importData = async (file: File) => {
@@ -176,6 +184,20 @@ export function App() {
   const home = () => setScreen({ name: "home" });
   const detail = () => deck && setScreen({ name: "detail", deckId: deck.id });
 
+  /** 単語帳のカードを、読み込みと同じ形の CSV で書き出す。BOM 付き UTF-8 にして Excel でも文字化けしないようにする */
+  const exportCsv = () =>
+    deck &&
+    download(
+      `${deck.name.replace(/[\\/:*?"<>|]/g, "_")}.csv`,
+      `\uFEFF${toCsv(deck.cards)}`,
+      "text/csv",
+    );
+  const promptButton = (
+    <Button variant="ghost" onClick={() => setPromptOpen(true)}>
+      AI用プロンプト
+    </Button>
+  );
+
   const remove = () => {
     if (!deck || !confirm(`「${deck.name}」を削除しますか？カードと正答率も消えます。`)) return;
     update((v) => ({ ...v, decks: v.decks.filter((d) => d.id !== deck.id) }));
@@ -191,6 +213,10 @@ export function App() {
           actions={
             screen.name === "detail" && (
               <>
+                {promptButton}
+                <Button variant="ghost" onClick={exportCsv} disabled={!deck.cards.length}>
+                  CSVで書き出す
+                </Button>
                 <Button variant="ghost" onClick={() => setForm("edit")}>
                   名前・アイコン
                 </Button>
@@ -205,6 +231,7 @@ export function App() {
         <AppHeader
           actions={
             <>
+              {promptButton}
               <Button variant="ghost" onClick={exportData} disabled={!data}>
                 書き出す
               </Button>
@@ -294,6 +321,11 @@ export function App() {
         </main>
       )}
 
+      <PromptDialog
+        open={promptOpen}
+        onClose={() => setPromptOpen(false)}
+        tags={deck && screen.name === "detail" ? tagsOf(deck.cards) : undefined}
+      />
       <Modal
         open={!!form}
         title={form === "edit" ? "単語帳の名前・アイコン" : "新しい単語帳"}

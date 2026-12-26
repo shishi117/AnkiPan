@@ -505,6 +505,81 @@ select {
   cursor: not-allowed;
 }
 
+/* ===== タグの選択（チェックボックスを丸い札に見せる） ===== */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.chip span {
+  display: block;
+  padding: 4px 12px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chip input:checked + span {
+  border-color: var(--crust);
+  background: var(--crust);
+  color: #fff;
+}
+.chip input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.chip input:disabled + span {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* カード一覧に付けるタグ（表示だけ） */
+.tag {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--crumb-2);
+  color: var(--crust-dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.cards__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.link-button {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--crust);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* 生成AI用のプロンプト */
+.prompt__text {
+  width: 100%;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.prompt__status {
+  min-height: 1.6em;
+  margin: 6px 0 0;
+  color: var(--good);
+  font-weight: 700;
+}
+
 /* ===== モード選択 ===== */
 .settings {
   display: flex;

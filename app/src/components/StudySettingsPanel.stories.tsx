@@ -30,5 +30,15 @@ export const StarredOnlyEmpty: Story = {
     cards: sampleCards.map((c) => ({ ...c, starred: false })),
   },
 };
+export const TagsAny: Story = {
+  args: { value: { ...defaultSettings, tags: ["形容詞", "名詞"], tagMatch: "any" } },
+};
+export const TagsAll: Story = {
+  args: { value: { ...defaultSettings, tags: ["形容詞", "頻出"], tagMatch: "all" } },
+};
+export const TagsEmpty: Story = {
+  args: { value: { ...defaultSettings, tags: ["名詞", "頻出"], tagMatch: "all" } },
+};
+export const NoTags: Story = { args: { cards: sampleCards.map((c) => ({ ...c, tags: [] })) } };
 export const NoCards: Story = { args: { cards: [] } };
 export const Disabled: Story = { args: { disabled: true } };

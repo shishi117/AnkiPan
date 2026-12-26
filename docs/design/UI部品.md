@@ -21,8 +21,8 @@
 | 画面 | 部品 |
 | ---- | ---- |
 | 初回起動 | FolderPrompt（初回 / 再接続 / 非対応ブラウザ） |
-| 単語帳一覧 | AppHeader, DeckGrid, DeckCard, DeckForm（名前とパンのアイコン） |
-| 単語帳の詳細 | StudySettingsPanel, CsvDropZone, DuplicateDialog, CardTable |
+| 単語帳一覧 | AppHeader, DeckGrid, DeckCard, DeckForm（名前とパンのアイコン）, PromptDialog（生成AI用プロンプト） |
+| 単語帳の詳細 | StudySettingsPanel（タグの絞り込みを含む）, CsvDropZone, DuplicateDialog, CardTable, PromptDialog |
 | 学習 | StudyProgress, TimerBar, FlashCard, StarToggle, AnswerButtons |
 | 結果 | ResultSummary |
 | 共通 | Button, Segmented（切り替えスイッチ）, AccuracyMeter, StatusView（読み込み中・エラー・データなし）, PanIcon |
@@ -31,6 +31,8 @@
 - カード: クリック / Enter / Space でめくる。⭐はカードとは別のボタン
 - カードの文字が枠に入りきらないとき: 文字の部分を左右にスワイプ（PC はドラッグ、‹ › 、← → キー）でページ送り。下の「●○」で何ページ目かを示す。スワイプではカードはめくれない。読み上げ（スクリーンリーダー）には全文を一度に伝える
 - 切り替えスイッチ: 中身はラジオボタンなので矢印キーで選べる
+- タグの選択: 中身はチェックボックス。Tab で移動し Space で選ぶ。単語帳にタグが無いときは表示しない
+- 生成AI用プロンプト: 「コピーする」でクリップボードへ。使えないブラウザでは文章を選択した状態にして手でコピーしてもらう
 - 重複確認: モーダル（他の操作を止めて表示する窓）。Esc で読み込みをやめる
 
 ## 画面遷移と処理（`app/src/App.tsx`）

@@ -10,9 +10,15 @@ import {
   parseCsv,
   parseData,
   planImport,
+  type Row,
+  splitTags,
+  tagsOf,
+  toCsv,
   toRows,
 } from "./lib";
 import type { StudySettings } from "./types";
+
+const row = (front: string, back: string, tags: string[] = []): Row => ({ front, back, tags });
 
 describe("decodeCsv", () => {
   it("UTF-8 と Shift_JIS を読み分ける", () => {
@@ -29,13 +35,16 @@ describe("parseCsv / toRows", () => {
     const records = parseCsv(text);
     expect(records[2]).toEqual(["a, b", "1行目\n2行目"]);
     expect(toRows(records)).toEqual({
-      rows: [
-        { front: "apple", back: "りんご" },
-        { front: "a, b", back: "1行目\n2行目" },
-        { front: 'say "hi"', back: "挨拶" },
-      ],
+      rows: [row("apple", "りんご"), row("a, b", "1行目\n2行目"), row('say "hi"', "挨拶")],
       skipped: 1,
     });
+  });
+
+  it("3列目のタグを「;」「；」で分け、空白・空・重複を除く", () => {
+    expect(splitTags(" セキュリティ ;頻出；;頻出 ")).toEqual(["セキュリティ", "頻出"]);
+    expect(toRows(parseCsv("表面,裏面,タグ\nS3,ストレージ,基本;ストレージ")).rows).toEqual([
+      row("S3", "ストレージ", ["基本", "ストレージ"]),
+    ]);
   });
 
   it("見出しでない1行目は残す", () => {
@@ -49,19 +58,29 @@ describe("planImport / applyImport", () => {
     newCard({ front: "dog", back: "犬" }, "d"),
   ];
   existing[0] = { ...existing[0], starred: true, correct: 3, attempts: 4 };
+  existing[1] = { ...existing[1], tags: ["動物"] };
   const plan = planImport(existing, [
-    { front: "apple", back: "林檎" },
-    { front: "dog", back: "犬" },
-    { front: "cat", back: "猫" },
-    { front: "cat", back: "猫" },
+    row("apple", "林檎", ["果物"]),
+    row("dog", "犬", ["動物", "ペット"]),
+    row("cat", "猫", ["動物"]),
+    row("cat", "猫", ["ペット"]),
   ]);
 
-  it("新規・重複・完全一致に分ける", () => {
-    expect(plan.fresh).toEqual([{ front: "cat", back: "猫" }]);
+  it("新規・重複・完全一致に分け、同じ行のタグはまとめる", () => {
+    expect(plan.fresh).toEqual([row("cat", "猫", ["動物", "ペット"])]);
     expect(plan.duplicates).toEqual([
-      { existingId: "a", front: "apple", existingBack: "りんご", incomingBack: "林檎" },
+      {
+        existingId: "a",
+        front: "apple",
+        existingBack: "りんご",
+        incomingBack: "林檎",
+        incomingTags: ["果物"],
+      },
     ]);
     expect(plan.same).toBe(2);
+    // 登録済みと同じ行でも、新しいタグがあれば足す
+    expect(plan.tagged).toEqual([{ existingId: "d", tags: ["動物", "ペット"] }]);
+    expect(planImport(existing, [row("dog", "犬", ["動物"])]).tagged).toEqual([]);
   });
 
   it("選択どおりに反映する", () => {
@@ -69,8 +88,15 @@ describe("planImport / applyImport", () => {
     const id = () => `n${n++}`;
     const keep = applyImport(existing, plan, ["existing"], id);
     expect(keep.map((c) => c.back)).toEqual(["りんご", "犬", "猫"]);
+    expect(keep[1].tags).toEqual(["動物", "ペット"]);
     const replaced = applyImport(existing, plan, ["incoming"], id);
-    expect(replaced[0]).toMatchObject({ back: "林檎", starred: true, correct: 3, attempts: 4 });
+    expect(replaced[0]).toMatchObject({
+      back: "林檎",
+      starred: true,
+      correct: 3,
+      attempts: 4,
+      tags: ["果物"],
+    });
     const both = applyImport(existing, plan, ["both"], id);
     expect(both.map((c) => c.back)).toEqual(["りんご", "犬", "猫", "林檎"]);
   });
@@ -126,6 +152,23 @@ describe("buildQueue", () => {
     expect(ids({ pick: "weak", count: 2 })).toEqual(["once", "third"]);
   });
 
+  it("タグで絞る（どれか / すべて）。単語帳に無いタグは無視する", () => {
+    const tagged = [
+      { ...newCard(row("s3", "s3"), "s3"), tags: ["ストレージ", "基本"] },
+      { ...newCard(row("iam", "iam"), "iam"), tags: ["セキュリティ", "基本"] },
+      { ...newCard(row("waf", "waf"), "waf"), tags: ["セキュリティ"] },
+    ];
+    const pick = (tags: string[], tagMatch: "any" | "all") =>
+      buildQueue(tagged, { ...all, tags, tagMatch })
+        .map((i) => i.cardId)
+        .sort();
+    expect(tagsOf(tagged)).toEqual(["ストレージ", "基本", "セキュリティ"]);
+    expect(pick(["セキュリティ", "ストレージ"], "any")).toEqual(["iam", "s3", "waf"]);
+    expect(pick(["セキュリティ", "基本"], "all")).toEqual(["iam"]);
+    expect(pick(["セキュリティ", "消えたタグ"], "all")).toEqual(["iam", "waf"]);
+    expect(pick([], "all")).toHaveLength(3);
+  });
+
   it("正答率下位で同率のときはランダムに選ぶ", () => {
     const seen = new Set<string>();
     for (const r of [0, 0.3, 0.6, 0.99]) seen.add(ids({ pick: "weak", count: 3 }, () => r).join());
@@ -135,12 +178,13 @@ describe("buildQueue", () => {
 
 describe("matchesQuery", () => {
   const c = { front: "Apple", back: "リンゴ" };
-  it("表面・裏面を、大文字小文字・全角半角を区別せず探す", () => {
+  it("表面・裏面・タグを、大文字小文字・全角半角を区別せず探す", () => {
     expect(matchesQuery(c, "app")).toBe(true);
     expect(matchesQuery(c, "ＡＰＰ")).toBe(true);
     expect(matchesQuery(c, "ﾘﾝｺﾞ")).toBe(true);
     expect(matchesQuery(c, " ")).toBe(true);
     expect(matchesQuery(c, "dog")).toBe(false);
+    expect(matchesQuery({ ...c, tags: ["果物"] }, "果物")).toBe(true);
   });
 });
 
@@ -150,7 +194,7 @@ describe("parseData", () => {
       id: "1",
       name: "英語",
       icon: "shokupan",
-      cards: [newCard({ front: "a", back: "b" }, "c")],
+      cards: [{ id: "c", front: "a", back: "b", starred: false, correct: 0, attempts: 0 }],
     };
     // 設定が全体共通だった頃のファイル（単語帳に settings が無い）は初期値で補う
     const ok = parseData(
@@ -164,6 +208,8 @@ describe("parseData", () => {
     const bad = { timeLimit: "x", count: -1, pick: "toString", direction: "up" };
     const fixed = parseData(JSON.stringify({ version: 1, decks: [{ ...deck, settings: bad }] }));
     expect(fixed.decks[0].settings).toEqual(defaultSettings);
+    // タグが無かった頃のカードは空のタグにする
+    expect(ok.decks[0].cards[0].tags).toEqual([]);
     expect(() => parseData("{")).toThrow();
     expect(() =>
       parseData(JSON.stringify({ version: 1, decks: [{ ...deck, icon: "pizza" }] })),
@@ -178,5 +224,20 @@ describe("pageCount", () => {
     expect(pageCount(948.4, 300, 24)).toBe(3);
     expect(pageCount(0, 300, 24)).toBe(1);
     expect(pageCount(500, 0, 24)).toBe(1); // 非表示などで幅が測れないとき
+  });
+});
+
+describe("toCsv", () => {
+  it("読み込みと同じ形で書き出し、読み直すと元に戻る", () => {
+    const cards = [
+      { ...newCard(row("a, b", '言う"hi"\n2行目'), "1"), tags: ["x", "y"] },
+      newCard(row("dog", "犬"), "2"),
+    ];
+    const csv = toCsv(cards);
+    expect(csv.split("\r\n")[0]).toBe("表面,裏面,タグ");
+    expect(toRows(parseCsv(csv)).rows).toEqual([
+      row("a, b", '言う"hi"\n2行目', ["x", "y"]),
+      row("dog", "犬"),
+    ]);
   });
 });

@@ -1,5 +1,5 @@
-import { candidates } from "../lib";
-import type { Card, Direction, PickMode, StudySettings } from "../types";
+import { candidates, tagsOf } from "../lib";
+import type { Card, Direction, PickMode, StudySettings, TagMatch } from "../types";
 import { Button } from "./Button";
 import { Segmented } from "./Segmented";
 
@@ -41,6 +41,11 @@ const pickNotes: Record<PickMode, string> = {
 export function StudySettingsPanel({ value, onChange, cards, onStart, disabled }: Props) {
   const set = (p: Partial<StudySettings>) => onChange({ ...value, ...p });
   const starredCount = cards.filter((c) => c.starred).length;
+  const allTags = tagsOf(cards);
+  // 単語帳から消えたタグは選択から外して扱う
+  const selected = value.tags.filter((t) => allTags.includes(t));
+  const toggleTag = (t: string, on: boolean) =>
+    set({ tags: on ? [...selected, t] : selected.filter((x) => x !== t) });
   const available = candidates(cards, value).length;
   const count = Math.min(available, value.count ?? available);
   return (
@@ -104,6 +109,46 @@ export function StudySettingsPanel({ value, onChange, cards, onStart, disabled }
           <p className="settings__note">⭐を付けたカードがまだありません。</p>
         )}
       </fieldset>
+      {allTags.length > 0 && (
+        <fieldset disabled={disabled}>
+          <legend>タグ</legend>
+          <div className="chips">
+            {allTags.map((t) => (
+              <label key={t} className="chip">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(t)}
+                  onChange={(e) => toggleTag(t, e.target.checked)}
+                />
+                <span>
+                  {t}（{cards.filter((c) => c.tags.includes(t)).length}）
+                </span>
+              </label>
+            ))}
+          </div>
+          {selected.length >= 2 && (
+            <Segmented<TagMatch>
+              name="tag-match"
+              options={[
+                ["any", "どれかが付いたカード"],
+                ["all", "すべて付いたカード"],
+              ]}
+              value={value.tagMatch}
+              onChange={(tagMatch) => set({ tagMatch })}
+            />
+          )}
+          <p className="settings__note" data-hint>
+            {selected.length
+              ? `選んだタグ（${selected.length}）で絞り込みます。`
+              : "選ばなければ、タグに関係なく出題します。"}
+            {selected.length > 0 && (
+              <button type="button" className="link-button" onClick={() => set({ tags: [] })}>
+                選択を解除
+              </button>
+            )}
+          </p>
+        </fieldset>
+      )}
       <fieldset disabled={disabled}>
         <legend>枚数</legend>
         <div className="settings__row">

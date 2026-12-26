@@ -9,7 +9,7 @@ type Props = {
   cards: Card[];
   starredOnly: boolean;
   onStarredOnlyChange: (v: boolean) => void;
-  /** 検索キーワード（表面・裏面から探す） */
+  /** 検索キーワード（表面・裏面・タグから探す） */
   query: string;
   onQueryChange: (v: string) => void;
   onToggleStar?: (id: string) => void;
@@ -47,7 +47,7 @@ export function CardTable({
         <input
           type="search"
           className="field cards__search"
-          placeholder="表面・裏面から検索"
+          placeholder="表面・裏面・タグから検索"
           aria-label="カードを検索"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
@@ -97,7 +97,18 @@ export function CardTable({
             <tbody>
               {shown.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.front}</td>
+                  <td>
+                    {c.front}
+                    {c.tags.length > 0 && (
+                      <span className="cards__tags">
+                        {c.tags.map((t) => (
+                          <span key={t} className="tag">
+                            {t}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </td>
                   <td>{c.back}</td>
                   <td>
                     <AccuracyMeter value={accuracyOf(c)} compact />

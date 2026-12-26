@@ -33,7 +33,8 @@ export function DeckScreen({ deck, onSettingsChange, onCardsChange, onStart }: P
       [
         [plan.fresh.length + count("both"), "枚 追加"],
         [count("incoming"), "枚 更新"],
-        [plan.same + count("existing"), "枚 登録済みのため読み飛ばし"],
+        [plan.tagged.length, "枚 タグを追加"],
+        [plan.same + count("existing") - plan.tagged.length, "枚 登録済みのため読み飛ばし"],
         [skipped, "行 空欄のため読み飛ばし"],
       ]
         .filter(([n]) => n)
